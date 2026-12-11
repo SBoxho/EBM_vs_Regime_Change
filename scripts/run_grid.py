@@ -24,7 +24,7 @@ def dry_run(jobs, root) -> int:
     keyed, finished = plan_jobs(jobs, root)
     total, cached = Counter(), Counter()
     for k, j in keyed:
-        g = (j.data, j.target, j.protocol)
+        g = (j.symbol, j.data, j.target, j.protocol)
         total[g] += 1
         cached[g] += k in finished
     root_p = cache.cache_root(root)
@@ -35,11 +35,12 @@ def dry_run(jobs, root) -> int:
         from ebmregime import panel
 
         print(f"data hash    {sym} {panel.data_hash(sym)}")
-    print(f"\n{'data':<14}{'target':<8}{'protocol':<10}{'jobs':>7}{'cached':>8}")
+    print(f"\n{'symbol':<10}{'data':<14}{'target':<8}{'protocol':<10}{'windows':>8}{'jobs':>7}{'cached':>8}")
     for g in sorted(total):
-        print(f"{g[0]:<14}{g[1]:<8}{g[2]:<10}{total[g]:>7}{cached[g]:>8}")
+        n_win = len({j.tau for _, j in keyed if (j.symbol, j.data, j.target, j.protocol) == g})
+        print(f"{g[0]:<10}{g[1]:<14}{g[2]:<8}{g[3]:<10}{n_win:>8}{total[g]:>7}{cached[g]:>8}")
     n_cached = sum(cached.values())
-    print(f"{'total':<32}{len(keyed):>7}{n_cached:>8}")
+    print(f"{'total':<50}{len(keyed):>7}{n_cached:>8}")
     print(f"\nto run: {len(keyed) - n_cached}; stale tmp files present: {len(cache.tmp_files(root))}")
     return 0
 
