@@ -641,3 +641,22 @@ Implemented by five sub-agents (models, runner, explain, stability metrics, surr
   - So the 12–24-month vol drift of D-64/D-66 is consistent with slow, months-long variation in the volatility relationship that a 2,160-h block surrogate preserves. Whether that counts as "regime change" or as long memory is a matter of definition the data at hand cannot settle. The D-57 claim is stated as: vol drifts beyond a stationary surrogate with dependence up to about 10 days (Δ ≥ 12) and up to about 90 days (Δ = 36 only).
   - The 2,160-h surrogate has few blocks per symbol, so its power is lower; this reading is not inference from p (smallest p = 0.1, D-67).
 - *Status:* H1-dir is non-vacuous (exploratory). H1-vol at Δ = 12 is sensitive to the null's block length. The confirmatory reading of H1–H5, and which block length (if any) defines the H1 null, are the user's decisions.
+
+**D-69 (2026-12-12). The H1 null stays the pre-registered 252-h block (user decision after D-68).**
+- *Decision:* H1 is tested against the stationary perm surrogate with mean block 252 h (§9.3 as frozen, generator D-60, statistic D-62). The 720-h and 2,160-h results (D-68) do not replace it. They are reported next to H1 as a limit on the claim.
+- *Reason:* choosing a block length after seeing what each one gives would be a post-hoc choice of null; 252 h was fixed before any real result.
+- *Wording of the claim:* drift beyond stationary dependence up to about 10 days (252 h). At Δ = 12 it is not beyond dependence up to about 90 days (2,160 h); at Δ = 36 it is (D-68).
+- *Still open (user):* the confirmatory reading of H1–H5 (H1-dir exploratory?) and the number of perm surrogates per symbol and target for Tier 1.
+
+**D-70 (2026-12-12). DEVIATION (user decision after D-68): H1-dir leaves the confirmatory family and is reported as exploratory.**
+- *Reason:* dir failed the D-62 precision condition (d) at D-63, before any real dir result was computed (surrogate M 2.5–97.5%: 0.62–1.53, outside [0.8, 1.25]). Under the frozen H1 rule it could then only end "inconclusive", so it cannot inform the family.
+- *Disclosure:* the move is decided after real dir results were seen (D-64: no drift; D-68: signal condition met). Those results are reported unchanged, as exploratory.
+- *Primary family (amends §2 and §9.6):* H1-vol, H2, H3, H4, H5 under Holm at FWER 0.05. The smallest Holm threshold becomes 0.05/5 = 0.01; the 121-member pool (smallest p = 1/121 ≈ 0.0083) can still reach it. On the BTC slice, H1-vol at Δ = 12 (p = 0.033, D-66) still does not.
+- *H1-dir, exploratory:* the D-67 signal condition and the D-62 pooled rank are reported under BH-FDR q = 0.10 with the other exploratory results.
+- *Tier 1 consequence:* dir surrogates serve calibration and the H1-dir exploratory rank only, so they need not reach the Holm level. The surrogate count per symbol and target stays open (user).
+
+**D-71 (2026-12-12). Tier 1 surrogate budget (user decision after D-70; amends arm B of §11.2 and "3 surrogates per symbol" of §9.3).**
+- *Arm B:* perm surrogates (D-60, mean block 252 h, D-69) for BTC and ETH, as in §11.2. Per symbol: 120 for vol (indices 0–119) and 20 for dir (indices 0–19). 5 seed-only fits per window, as in D-61 and D-65.
+- *Pool:* D-62 pooled rank with real plus 120 surrogates for vol (smallest p = 1/121 ≈ 0.0083, below the Holm threshold of 0.01, D-70) and real plus 20 for dir (exploratory, D-70).
+- *Reuse:* BTC is already complete (vol 0–119 by D-60/D-65, dir 0–19 by D-60), cached under unchanged keys. New fits are for ETH only: 140 × 83 windows × 5 = 58,100, about 9 h wall at the measured rates.
+- *Cost:* arm B now dominates Tier 1 (about 9 h against the 1.35 h of §11.2), so Tier 1 runs over two nights. This is covered by the D-62/D-65 change of null, not by the §11.3 reductions; arm A is untouched.
