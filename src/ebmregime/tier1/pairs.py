@@ -5,7 +5,8 @@ The slice code assumes one symbol: :func:`surfloor.pair_seed_task` and
 :func:`surfloor._wide` index pairs by ``tau_a`` only, so two symbols would collide. Here:
 
 * :func:`pair_task`: the same computation (pair X_ref from both windows' fit rows, 50 pooled cells,
-  re-centred shapes of the 5 seed-only fits, ``g_j = d2_cross_j`` and the seed floors) for any
+  re-centred shapes of the 5 seed-only fits, ``g_j = d2_cross_j``, the seed floors and the shape
+  amplitudes ``a2``) for any
   symbol, on real data (runner cache) or on a perm surrogate (perm cache). The X_ref seed parts are
   those of the slice (``symbol, data, target, tau_a, tau_b, "pair"``), so a BTC pair gives the
   slice's numbers exactly. Rows carry a ``symbol`` column.
@@ -66,8 +67,16 @@ def pair_task(symbol, source, data, target, tau_a, tau_b, lag, keys_a, keys_b, p
     return [{"symbol": symbol, "data": data, "target": target, "tau_a": tau_a, "tau_b": tau_b, "lag": int(lag),
              "feature": name, "g": F.cross_mean_d2(Sa[j], Sb[j], grid.weights[j]),
              "s2_seed_a": 0.5 * F.pair_mean_d2(Sa[j], grid.weights[j]),
-             "s2_seed_b": 0.5 * F.pair_mean_d2(Sb[j], grid.weights[j])}
+             "s2_seed_b": 0.5 * F.pair_mean_d2(Sb[j], grid.weights[j]),
+             "a2_a": amplitude2(Sa[j], grid.weights[j]), "a2_b": amplitude2(Sb[j], grid.weights[j])}
             for j, name in enumerate(P.feature_names())]
+
+
+def amplitude2(F, w) -> float:
+    """Mean over the fits (rows of ``F``) of the weighted squared shape, sum_k w_k f_k^2: the amplitude
+    A^2 of D-57 on the pair X_ref cells (the SNR numerator reported with H5, D-72 item 4)."""
+    F = np.atleast_2d(np.asarray(F, dtype=float))
+    return float(np.mean(F ** 2 @ np.asarray(w, dtype=float)))
 
 
 def _jobs_and_keys(symbol: str, source: str, data_list, targets, prereg):
@@ -155,4 +164,4 @@ def wide(tot: pd.DataFrame, target: str, lag: int, members, symbols=None, adj: b
     return w.reindex(columns=list(members)).sort_index()
 
 
-__all__ = ["OUT", "build_tasks", "cmd_pairs", "pair_task", "totals", "wide", "with_symbol"]
+__all__ = ["OUT", "amplitude2", "build_tasks", "cmd_pairs", "pair_task", "totals", "wide", "with_symbol"]
