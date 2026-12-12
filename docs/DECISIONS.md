@@ -705,3 +705,27 @@ Implemented by five sub-agents (models, runner, explain, stability metrics, surr
 
 *Code:* `src/ebmregime/tier1/analysis.py` (outside every fit-code hash).
 *Hash:* sha256 `395760fc6b7b381cfa072a86fdf1dc89b51791bd48f84c385cf41ba9d6a42236` of this entry's text from "**D-72" through the *Code* line (UTF-8, LF), computed 2026-12-12T15:51Z when logged, before any Tier 1 analysis.
+
+**D-73 (2026-12-12). Note (engineering; no decision rule changes): baseline implementation choices and the re-timed Tier 1 cost (updates the §11.2 table, which stays as written in PLAN).**
+- *Code and cache:* `src/ebmregime/baselines/` (`common.py`, `linear.py`, `xgb.py`, `jobs.py`), outside `FIT_CODE_FILES`. Own cache root `data/cache/fits_baseline` and own code hash per model (the bytes of the panel, split, perm-surrogate and cell code, the model's module, and the sklearn / numpy / xgboost / shap versions); it does not include `fit_code_hash`, so the EBM and perm caches are untouched (both hashes pinned in `tests/test_cache_invariants.py`).
+- *Rows:* the EBM window rows (`train_rows`, same purge); half-samples are the frozen `half_sample` draws with the EBM replicate's `sample_seed`, so baseline and EBM replicate r see the same rows.
+- *Linear (logistic for dir and shuf, ridge for vol; `prereg.models.linear`):* fitted on all the window's training rows; there is no validation tail because nothing is early-stopped or tuned (C = 1 and α = 1 are fixed). Continuous features standardised for the fit and coefficients mapped back to raw units; hour and dow one-hot; a level unseen in training contributes 0. Full-window fits store their re-centred shapes on the pair X_ref cells (the EBM X_ref, cells and pooled-density centring).
+- *HAR:* OLS of the vol target on `rv_ratio_4h`, `rv_ratio_24h`, `rv_level_pct` (the daily/weekly/level analogue in the scale-free feature set); vol, full window, real data only; skill and QLIKE only, no shapes.
+- *XGB (`prereg.models.xgb`):* early stopping on the same time-ordered tail as EBM (`xgb_split` for the full window; the half-sample's own `val_start`), booster cut to `best_iteration + 1` trees and that cut model predicted and explained; hour and dow as integer codes; climatology for skill = mean y over the rows passed to the fit (as EBM's `y_train_mean`).
+- *TreeSHAP:* interventional, raw margin. Background 100 and evaluation 2,000 rows of the pair X_ref, drawn with seeds from the pair, so every fit of both windows is explained on the same rows; one extra evaluation row is added for any cell the 2,000 miss, so every cell's mean is defined. Shapes are the per-cell means re-centred under the X_ref cell weights (the EBM cells). The additivity error (Σ SHAP + E = raw margin) is stored per pair; measured ≤ 1.6e-6.
+- *Pairs whose shapes a fit stores:* lags 1 and 12 on real data (`shap.lags_months`), 12 only on perm surrogates (the H5 floor, D-72 item 4).
+- *Timing (9 of the 20 allowed fits, one thread each):* linear 0.02–1.5 s per fit (plus about 0.1 s per pair shape); HAR 0.01 s; XGB dir 3.1 s, shuf 0.8 s, vol 13.9 s (full window, 234 trees, 4 pairs; SHAP 13.6 s of it), vol half-sample 7.3 s; XGB vol on a perm surrogate (2 pairs at Δ = 12, panel generation included) 5.7 s.
+- *Tier 1 cost (wall-hours at about 14 effective cores, D-54):*
+
+  | Stage | Fits | Wall-h |
+  |---|---|---|
+  | B. ETH perm surrogates (vol 0–119, dir 0–19; D-71); BTC cached | 58,100 | ≈ 9 |
+  | A. EBM primary, 4 symbols; BTC cached (3,735) | 9,990 to run | ≈ 0.75 |
+  | D. Linear + HAR, real | 10,370 | ≈ 0.35 |
+  | D. Linear, perm surrogates 0–19, BTC + ETH, vol (D-72) | 3,320 | ≈ 0.15 |
+  | C. XGB + SHAP, real | 13,725 | ≈ 1.35 |
+  | C. XGB + SHAP, perm surrogates 0–19, BTC + ETH, vol (D-72) | 16,600 | ≈ 1.9 |
+  | Pairs (EBM real all symbols, ETH perm; about 54 pairs/s) | — | ≈ 0.5 |
+  | **Total** | | **≈ 14 h** |
+
+  Arm B dominates (D-71). Tier 1 runs over two nights.
