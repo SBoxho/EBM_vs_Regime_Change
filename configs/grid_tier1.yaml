@@ -1,0 +1,13 @@
+# Tier 1 arm A (PLAN §11.2, M3): EBM primary, all four symbols, h = 8, real data, 3 targets, 5 + 10 replicates.
+# Run: python scripts/run_grid.py configs/grid_tier1.yaml [--workers 16] [--limit N] [--dry-run]
+# Seeds and replicate counts come only from configs/prereg.yaml `replicates` via splits.replicate_plan;
+# taus "all" = every retrain cut-off of prereg `windows` per symbol (BTC, ETH, XRP: 83; SOL: 56).
+# The BTC jobs have the keys of configs/grid_slice.yaml's real-data jobs, so the slice fits are reused.
+model: ebm
+arm: primary
+symbols: [BTCUSDT, ETHUSDT, XRPUSDT, SOLUSDT]     # prereg symbols.panel
+horizon: 8
+taus: all
+data:
+  - {source: real, targets: [dir, vol, shuf]}
+expected_jobs: 13725          # (3 x 83 + 56) x 3 x 15; expand_grid fails if the count differs

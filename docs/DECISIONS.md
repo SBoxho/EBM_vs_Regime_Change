@@ -641,3 +641,115 @@ Implemented by five sub-agents (models, runner, explain, stability metrics, surr
   - So the 12–24-month vol drift of D-64/D-66 is consistent with slow, months-long variation in the volatility relationship that a 2,160-h block surrogate preserves. Whether that counts as "regime change" or as long memory is a matter of definition the data at hand cannot settle. The D-57 claim is stated as: vol drifts beyond a stationary surrogate with dependence up to about 10 days (Δ ≥ 12) and up to about 90 days (Δ = 36 only).
   - The 2,160-h surrogate has few blocks per symbol, so its power is lower; this reading is not inference from p (smallest p = 0.1, D-67).
 - *Status:* H1-dir is non-vacuous (exploratory). H1-vol at Δ = 12 is sensitive to the null's block length. The confirmatory reading of H1–H5, and which block length (if any) defines the H1 null, are the user's decisions.
+
+**D-69 (2026-12-12). The H1 null stays the pre-registered 252-h block (user decision after D-68).**
+- *Decision:* H1 is tested against the stationary perm surrogate with mean block 252 h (§9.3 as frozen, generator D-60, statistic D-62). The 720-h and 2,160-h results (D-68) do not replace it. They are reported next to H1 as a limit on the claim.
+- *Reason:* choosing a block length after seeing what each one gives would be a post-hoc choice of null; 252 h was fixed before any real result.
+- *Wording of the claim:* drift beyond stationary dependence up to about 10 days (252 h). At Δ = 12 it is not beyond dependence up to about 90 days (2,160 h); at Δ = 36 it is (D-68).
+- *Still open (user):* the confirmatory reading of H1–H5 (H1-dir exploratory?) and the number of perm surrogates per symbol and target for Tier 1.
+
+**D-70 (2026-12-12). DEVIATION (user decision after D-68): H1-dir leaves the confirmatory family and is reported as exploratory.**
+- *Reason:* dir failed the D-62 precision condition (d) at D-63, before any real dir result was computed (surrogate M 2.5–97.5%: 0.62–1.53, outside [0.8, 1.25]). Under the frozen H1 rule it could then only end "inconclusive", so it cannot inform the family.
+- *Disclosure:* the move is decided after real dir results were seen (D-64: no drift; D-68: signal condition met). Those results are reported unchanged, as exploratory.
+- *Primary family (amends §2 and §9.6):* H1-vol, H2, H3, H4, H5 under Holm at FWER 0.05. The smallest Holm threshold becomes 0.05/5 = 0.01; the 121-member pool (smallest p = 1/121 ≈ 0.0083) can still reach it. On the BTC slice, H1-vol at Δ = 12 (p = 0.033, D-66) still does not.
+- *H1-dir, exploratory:* the D-67 signal condition and the D-62 pooled rank are reported under BH-FDR q = 0.10 with the other exploratory results.
+- *Tier 1 consequence:* dir surrogates serve calibration and the H1-dir exploratory rank only, so they need not reach the Holm level. The surrogate count per symbol and target stays open (user).
+
+**D-71 (2026-12-12). Tier 1 surrogate budget (user decision after D-70; amends arm B of §11.2 and "3 surrogates per symbol" of §9.3).**
+- *Arm B:* perm surrogates (D-60, mean block 252 h, D-69) for BTC and ETH, as in §11.2. Per symbol: 120 for vol (indices 0–119) and 20 for dir (indices 0–19). 5 seed-only fits per window, as in D-61 and D-65.
+- *Pool:* D-62 pooled rank with real plus 120 surrogates for vol (smallest p = 1/121 ≈ 0.0083, below the Holm threshold of 0.01, D-70) and real plus 20 for dir (exploratory, D-70).
+- *Reuse:* BTC is already complete (vol 0–119 by D-60/D-65, dir 0–19 by D-60), cached under unchanged keys. New fits are for ETH only: 140 × 83 windows × 5 = 58,100, about 9 h wall at the measured rates.
+- *Cost:* arm B now dominates Tier 1 (about 9 h against the 1.35 h of §11.2), so Tier 1 runs over two nights. This is covered by the D-62/D-65 change of null, not by the §11.3 reductions; arm A is untouched.
+
+**D-72 (2026-12-12). Pre-specified (before any Tier 1 fit is run and before any ETH, XRP or SOL drift result exists): the Tier 1 confirmatory statistics for H1-vol, H2, H3 and H5, and the Holm mechanics of the D-70 family.** The user approved this entry, with the recommended option in each item, before it was logged.
+
+*Common to all items:* G, g_j, S, u, r, Ū and M are as in D-57 and D-62 (pair X_ref, 50 cells, the 5 seed-only fits per window, G = Σ_j g_j). Surrogates are the D-60 perm surrogates with mean block 252 h (D-69), counts per D-71. Pairs never mix symbols: every per-pair quantity compares members at the same symbol and the same (τ_a, τ_b).
+
+**(1) H1-vol across symbols.**
+- *Confirmatory statistic: one pooled rank over BTC and ETH jointly.* Member 0 is the real data; member i (i = 1..120) is BTC perm surrogate i−1 together with ETH perm surrogate i−1. The pairs are the Δ = 12 pairs of both symbols (71 + 71 = 142). For each pair, u and r of every member are computed against the other 120 members at that pair (D-62). Ū = mean of u over the 142 pairs, M = median of r over the 142 pairs; 121 members, p_upper = #{E : Ū_E ≥ Ū_real} / 121 (smallest 1/121 ≈ 0.0083).
+- *Disclosed limitation:* surrogate i of BTC and of ETH are generated independently, while the real BTC and ETH series are correlated. If the two halves of the real member's Ū are positively dependent, its Ū is more dispersed than a surrogate member's, which makes the test mildly anti-conservative. BTC alone and ETH alone, each in its own 121-member pool, are reported next to the pooled result.
+- *XRP and SOL (exploratory, no p-value):* per pair, r(p) = G_real(p) / median of the 240 BTC and ETH vol-surrogate G at the same (τ_a, τ_b); M = median over the symbol's Δ = 12 pairs (XRP 71, SOL 44). This reference is another symbol's null, not an exchangeable one, so no rank p is formed.
+- *Decision rule (replaces "95% CI lower bound above 1.25", which D-62 left without an interval):* the rank test inverted at the H1 margins. For a factor c > 0, p_upper(c) and p_lower(c) are the D-62 pooled-rank p of the real member after dividing every real G by c (pool: real/c plus the 120 surrogates, all members re-ranked), counted from the top and from the bottom. This tests "real drift = c × the surrogate's" under a scale-shift model; it is the test whose inversion gives a confidence interval for the drift factor.
+  - **drift**: p_upper(1.25) ≤ α_H1 (the analogue of "CI lower bound above 1.25");
+  - **stable up to retraining noise**: p_lower(1.25) ≤ α_H1 and p_upper(0.8) ≤ α_H1 (the analogue of "CI inside [0.8, 1.25]"); reported as "detectable but practically negligible drift" if also p_upper(1) ≤ α_H1 or p_lower(1) ≤ α_H1;
+  - **inconclusive** otherwise.
+  - α_H1 is H1-vol's Holm level (item 5). H1-vol's p in the Holm family is p_upper(1.25). p_upper(1) (drift beyond the null at all) is always reported.
+- *Not chosen:* Holm p = p_upper(1) with "drift" additionally requiring the point estimate M > 1.25. On the known BTC numbers (D-66: M = 1.30, rank 4 of 121) both rules give "inconclusive" at the Holm level; nothing for ETH or the pooled statistic is known.
+
+**(2) H3, regime concentration (Δ = 1).**
+- *Target:* vol (confirmatory). PLAN §2 does not name H3's target; H1-dir is exploratory (D-70) and dir is not precise (D-63). The dir version, with its 20 surrogates, is exploratory.
+- *Per-t drift measure:* for the pair (τ_{t−1}, τ_t), r_t = G_real(t) / median over the symbol's 120 vol surrogates of G_s(t) (the D-62 ratio at Δ = 1). BTC and ETH use their own surrogates. XRP and SOL use the median of the 240 BTC and ETH vol-surrogate G at the same pair. Under a stationary surrogate the median reference is nearly constant over t, so its level is absorbed by the intercept and the symbol effects; the real-window similarity at Δ = 1 (M ≈ 0.85, D-64/D-66) shifts the level only.
+- *Model (frozen):* log r_t = a + b·C_t + c·log σ_τt + symbol FE + ε, pooled over all four symbols. C_t = |π_high(added month) − π_high(dropped month)| under `r1_vol_2y` (`regimes.regime_change_covariates`); σ_τ = the trailing 30-day vol s of R1 on the day before τ (the day whose state applies at τ). Rows with C_t or σ_τ undefined are dropped (XRP and SOL's first windows, D-48).
+- *Test (unchanged):* b > 0 with Holm-adjusted one-sided p < α_H3, p from the pre-registered stationary bootstrap over t (same calendar blocks for all symbols; block from `optimal_block_length`, floored at max(3, Δ) = 3; 9,999 draws), p = (1 + #{b* ≤ 0}) / 10,000. "Not concentrated": the 95% bootstrap CI on b contains 0 and its upper bound is below 0.25·SD(log r) per unit C. Otherwise inconclusive.
+- *Reported, not gating:* the BTC + ETH regression alone (the symbols with their own floor); the 2× block sensitivity; and a surrogate-slope check (each BTC and ETH vol surrogate's own log r_s(t), referenced to the other surrogates, regressed on the real C_t and σ_τ; b_real ranked among the 120 b_s). The check is descriptive because real and surrogate r are not exchangeable at Δ = 1 (real ranks 111–121, D-66).
+
+**(3) H2, seed share: it changes.**
+- D-57's scope already replaced the half-sample floor in the seed share (D-54: half-sample σ²_tot is inflated about 2.8×). Under the surrogate floor, per Δ = 12 pair p of BTC or ETH: share(p) = S_real(p) / mean over the 120 vol surrogates of G_s(p), with S_real(p) = Σ_j (σ²_seed,a,j + σ²_seed,b,j) from the real seed fits on the pair's X_ref. Under stationarity E[G_s] = σ²_tot,a + σ²_tot,b, so this is σ²_seed / σ²_tot with the surrogate as the floor. The mean, not the median, is used because a variance share needs the expectation; for vol the two differ by about 2% (D-61). The median version is reported.
+- *Statistic:* median of share(p) over the 142 pairs. *Decision (frozen bands):* 95% CI upper bound below 0.25 → a single default fit is algorithmically reliable; lower bound above 0.5 → retraining noise alone matters; otherwise report the estimate. CI: the pre-registered stationary bootstrap over pairs (same blocks for both symbols), with the D-58 under-coverage disclosed. H2's Holm p = (1 + #{m* ≥ 0.25}) / 10,000; the "matters" branch uses the same level with #{m* ≤ 0.5}.
+- XRP and SOL have no surrogate floor and are not part of H2; their half-sample seed share (D-54's statistic) is reported descriptively with the D-54 caveat.
+- D-62 does not otherwise affect H2: the seed fits and S are unchanged.
+
+**(4) H5, EBM-specificity: a surrogate floor for the baselines too.**
+- *Does D-57 force it?* For XGB, yes: it is early-stopped boosting on the same validation tail, the mechanism D-54 found behind the half-sample floor's failure, and no G0 check exists for it. For the linear models the half-sample floor is valid in theory (a smooth estimator), but H5 compares log drift ratios paired by t, and a surrogate-referenced EBM ratio against a half-sample-referenced LR ratio would compare different floors (the PLAN §2 pitfall). So all three models use the same reference.
+- *Statistic:* per Δ = 12 pair of BTC and ETH, r_m(p) = G_m,real(p) / median over the model's surrogate fits of G_m,s(p), for m ∈ {EBM, XGB, LR}. G for XGB uses the 5 seed fits per window (SHAP shapes on the pair's cells, PLAN §6.1); for LR (deterministic) the single full-window fit. d_m(p) = log r_EBM(p) − log r_m(p); statistic: median of d_m over the 142 pairs, for m = XGB and m = LR.
+- *Decision (frozen):* 95% CI excluding 0 → model-specific; CI inside ±log 1.25 → drift is a property of the data. CI and two-sided p: the pre-registered stationary bootstrap over pairs (same blocks for both symbols), D-58 caveat disclosed. H5's Holm p = min(1, 2·min(p_XGB, p_LR)) (Bonferroni over its two comparisons). Each model's SNR under its own surrogate floor (D-57 definition) is reported next to it, as PLAN §2 requires.
+- *Surrogate fits needed:* perm surrogates 0–19 of BTC and ETH (the same panels as EBM's), vol only. XGB: the 5 seed-only fits per window, SHAP on the Δ = 12 pairs only: 20 × 2 × 83 × 5 = 16,600 fits. LR: one full-window fit per window: 3,320 fits. A rank test is not used, so 20 surrogates suffice for a median reference (as for dir, D-71).
+- *Cost (from the timing fits, D-73):* about 6 s per XGB surrogate fit (fit plus SHAP on its Δ = 12 pairs) → about 100k CPU-s ≈ 2 h wall at 14 effective cores; LR under 2 minutes. This adds about 2 h to Tier 1 (a stage of its own in the launch chain).
+- *XRP and SOL:* exploratory, with each model's r referenced to the median of the 40 BTC and ETH surrogate G of the same model at the same pair.
+- *Not chosen:* each model's own half-sample floor as frozen, with H5 reported as exploratory.
+
+**(5) Holm mechanics for the D-70 family (H1-vol, H2, H3, H4, H5; FWER 0.05).**
+- Each hypothesis contributes one p: H1-vol p_upper(1.25) (item 1); H2 p for "share < 0.25" (item 3); H3 the one-sided bootstrap p for b > 0 (item 2); H4 as pre-registered (§9.5, computed at M5); H5 min(1, 2·min(p_XGB, p_LR)) (item 4).
+- Step-down: sort the five p ascending; the k-th smallest is rejected if it and every smaller one satisfy p_(i) ≤ 0.05 / (5 − i + 1). A hypothesis's level α_H is the threshold of its rank; its other decision branches (equivalence, "not concentrated", "matters") are decided at the same α_H.
+- H4 is computed at M5. Until then the Tier 1 report gives each p with the Bonferroni bound 0.05/5 = 0.01, which implies Holm rejection whatever H4 gives; final Holm decisions are made when H4 exists.
+
+*Code:* `src/ebmregime/tier1/analysis.py` (outside every fit-code hash).
+*Hash:* sha256 `395760fc6b7b381cfa072a86fdf1dc89b51791bd48f84c385cf41ba9d6a42236` of this entry's text from "**D-72" through the *Code* line (UTF-8, LF), computed 2026-12-12T15:51Z when logged, before any Tier 1 analysis.
+
+**D-73 (2026-12-12). Note (engineering; no decision rule changes): baseline implementation choices and the re-timed Tier 1 cost (updates the §11.2 table, which stays as written in PLAN).**
+- *Code and cache:* `src/ebmregime/baselines/` (`common.py`, `linear.py`, `xgb.py`, `jobs.py`), outside `FIT_CODE_FILES`. Own cache root `data/cache/fits_baseline` and own code hash per model (the bytes of the panel, split, perm-surrogate and cell code, the model's module, and the sklearn / numpy / xgboost / shap versions); it does not include `fit_code_hash`, so the EBM and perm caches are untouched (both hashes pinned in `tests/test_cache_invariants.py`).
+- *Rows:* the EBM window rows (`train_rows`, same purge); half-samples are the frozen `half_sample` draws with the EBM replicate's `sample_seed`, so baseline and EBM replicate r see the same rows.
+- *Linear (logistic for dir and shuf, ridge for vol; `prereg.models.linear`):* fitted on all the window's training rows; there is no validation tail because nothing is early-stopped or tuned (C = 1 and α = 1 are fixed). Continuous features standardised for the fit and coefficients mapped back to raw units; hour and dow one-hot; a level unseen in training contributes 0. Full-window fits store their re-centred shapes on the pair X_ref cells (the EBM X_ref, cells and pooled-density centring).
+- *HAR:* OLS of the vol target on `rv_ratio_4h`, `rv_ratio_24h`, `rv_level_pct` (the daily/weekly/level analogue in the scale-free feature set); vol, full window, real data only; skill and QLIKE only, no shapes.
+- *XGB (`prereg.models.xgb`):* early stopping on the same time-ordered tail as EBM (`xgb_split` for the full window; the half-sample's own `val_start`), booster cut to `best_iteration + 1` trees and that cut model predicted and explained; hour and dow as integer codes; climatology for skill = mean y over the rows passed to the fit (as EBM's `y_train_mean`).
+- *TreeSHAP:* interventional, raw margin. Background 100 and evaluation 2,000 rows of the pair X_ref, drawn with seeds from the pair, so every fit of both windows is explained on the same rows; one extra evaluation row is added for any cell the 2,000 miss, so every cell's mean is defined. Shapes are the per-cell means re-centred under the X_ref cell weights (the EBM cells). The additivity error (Σ SHAP + E = raw margin) is stored per pair; measured ≤ 1.6e-6.
+- *Pairs whose shapes a fit stores:* lags 1 and 12 on real data (`shap.lags_months`), 12 only on perm surrogates (the H5 floor, D-72 item 4).
+- *Timing (9 of the 20 allowed fits, one thread each):* linear 0.02–1.5 s per fit (plus about 0.1 s per pair shape); HAR 0.01 s; XGB dir 3.1 s, shuf 0.8 s, vol 13.9 s (full window, 234 trees, 4 pairs; SHAP 13.6 s of it), vol half-sample 7.3 s; XGB vol on a perm surrogate (2 pairs at Δ = 12, panel generation included) 5.7 s.
+- *Tier 1 cost (wall-hours at about 14 effective cores, D-54):*
+
+  | Stage | Fits | Wall-h |
+  |---|---|---|
+  | B. ETH perm surrogates (vol 0–119, dir 0–19; D-71); BTC cached | 58,100 | ≈ 9 |
+  | A. EBM primary, 4 symbols; BTC cached (3,735) | 9,990 to run | ≈ 0.75 |
+  | D. Linear + HAR, real | 10,370 | ≈ 0.35 |
+  | D. Linear, perm surrogates 0–19, BTC + ETH, vol (D-72) | 3,320 | ≈ 0.15 |
+  | C. XGB + SHAP, real | 13,725 | ≈ 1.35 |
+  | C. XGB + SHAP, perm surrogates 0–19, BTC + ETH, vol (D-72) | 16,600 | ≈ 1.9 |
+  | Pairs (EBM real all symbols, ETH perm; about 54 pairs/s) | — | ≈ 0.5 |
+  | **Total** | | **≈ 14 h** |
+
+  Arm B dominates (D-71). Tier 1 runs over two nights.
+
+**D-74 (2026-12-13). Tier 1 confirmatory results (D-72): H2 is rejected (a single default fit is reliable); H1-vol, H3 and H5 are inconclusive. Real vol drift at Δ = 12 is beyond the null in the BTC + ETH pool (p_upper(1) = 0.0083) but not shown above the 1.25 margin.** Chain `scripts/tier1_chain.sh` at commit `cebfd4d`, 2026-12-12 17:13 to 2026-12-13 06:25 (13 h 12 min, 16 workers). Fits, all with 0 errors: ETH perm vol 49,800 and dir 8,300; arm A 9,990 new (13,725 jobs); arm D 10,370 real and 3,320 surrogate; arm C 13,725 real and 16,600 surrogate. Pairs: EBM real 6,096, EBM ETH perm 78,680, XGB and linear 8,928 real and 45,440 surrogate rows each. Analysis `python -m ebmregime.tier1.analysis report` → `results/tier1/analysis.json` (35 s, 9,999 bootstrap draws). Levels are the interim Bonferroni 0.01 (D-72 item 5); H4 comes at M5.
+
+- *H1-vol (pooled BTC + ETH rank, Δ = 12, 142 pairs, 121 members):*
+  - M = 1.29, Ū = 0.655, rank 1 of 121.
+  - p_upper(1) = 0.0083 (drift beyond the stationary null); p_upper(1.25) = 0.537 (Holm p), p_lower(1.25) = 0.471; p_upper(0.8) = 0.0083.
+  - **Decision: inconclusive.** Neither "drift" (p_upper(1.25) ≤ α) nor "stable" (p_lower(1.25) ≤ α) holds.
+  - BTC alone: M = 1.295, rank 4, p_upper(1) = 0.033, p_upper(1.25) = 0.455 (reproduces D-66). ETH alone: M = 1.279, rank 2, p_upper(1) = 0.017, p_upper(1.25) = 0.512.
+  - Exploratory, against the BTC + ETH surrogate reference: XRP M = 1.17 (71 pairs), SOL M = 0.98 (44 pairs).
+- *H2 (seed share, 142 pairs):* median share = 0.0154, 95% CI [0.0127, 0.0184] (block 12); median-reference version 0.0161. BTC 0.0144, ETH 0.0165. p = 0.0001. **Decision: rejected; a single default fit is algorithmically reliable.** Seed noise is about 1.5% of the surrogate drift floor.
+- *H3 (regime concentration, Δ = 1, vol, 291 rows: BTC 82, ETH 82, XRP 77, SOL 50):*
+  - b = −0.38, 95% CI [−0.66, −0.12] (block 3); c (log σ) = 0.21. One-sided p for b > 0 = 0.998.
+  - **Decision: inconclusive.** Not concentrated would need the CI to contain 0. The CI is below 0: drift at Δ = 1 is lower, not higher, when the regime mix changes more.
+  - Dropped rows are only each symbol's leading windows with C or σ undefined (D-48): BTC and ETH 2019-12, XRP 2019-12 to 2020-05, SOL 2022-03 to 2022-08.
+  - Reported, not gating: 2× block (6): CI [−0.64, −0.14], p = 0.9996. BTC + ETH only: b = −0.44, CI [−0.76, −0.11]. Surrogate-slope check: b_real ranks 120 of 121 (surrogate median −0.01, 2.5–97.5% −0.28 to 0.33), so the negative slope is not a property of the stationary null.
+  - Disclosure: a BTC-only smoke run (b = −0.56) was seen after D-72 was logged and before this run.
+- *H5 (EBM-specificity, Δ = 12, 142 pairs, 20 surrogates per baseline):*
+  - XGB: median d = −0.073, 95% CI [−0.149, 0.015], p = 0.169; equivalence (CI inside ±log 1.25 = ±0.223) p = 0.0001: drift is a property of the data.
+  - LR: median d = −0.148, 95% CI [−0.320, 0.060], p = 0.277; equivalence p = 0.228: inconclusive.
+  - H5 p = min(1, 2 × 0.169) = 0.337. **Decision: inconclusive** (not model-specific; equivalence shown for XGB, not for LR).
+  - SNR under each model's own surrogate floor: EBM 2.55, XGB 2.56, LR 2.92.
+- *Family (without H4):* interim Bonferroni at 0.01 rejects H2 only. Holm over the four available p (H2 0.0001, H5 0.337, H1-vol 0.537, H3 0.998) gives the same. H2's rejection holds whatever H4 gives.
+- *Reading:* retraining noise is negligible. Vol explanations drift about 1.3× more than a stationary series over 12 months, in both BTC and ETH, but the data cannot tell whether this exceeds the 1.25 practical margin. Drift is not concentrated at regime changes; at Δ = 1 it runs the other way. The drift is about as large for XGB, so it is not specific to the EBM.
+- *Caveats:* D-58 bootstrap under-coverage applies to the H2, H3 and H5 intervals. The pooled H1 rank is mildly anti-conservative (D-72 item 1).
