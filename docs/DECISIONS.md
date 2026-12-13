@@ -753,3 +753,93 @@ Implemented by five sub-agents (models, runner, explain, stability metrics, surr
 - *Family (without H4):* interim Bonferroni at 0.01 rejects H2 only. Holm over the four available p (H2 0.0001, H5 0.337, H1-vol 0.537, H3 0.998) gives the same. H2's rejection holds whatever H4 gives.
 - *Reading:* retraining noise is negligible. Vol explanations drift about 1.3× more than a stationary series over 12 months, in both BTC and ETH, but the data cannot tell whether this exceeds the 1.25 practical margin. Drift is not concentrated at regime changes; at Δ = 1 it runs the other way. The drift is about as large for XGB, so it is not specific to the EBM.
 - *Caveats:* D-58 bootstrap under-coverage applies to the H2, H3 and H5 intervals. The pooled H1 rank is mildly anti-conservative (D-72 item 1).
+
+**D-75 (2026-12-13). Pre-specified (before any skill, PSI, prediction-drift or H4 quantity is computed): H4, the early-warning test (PLAN §9.5), under the D-57/D-62 floor and the D-72 Holm mechanics.** The user approved this entry, with the recommended option in each item, before it was logged.
+
+*Scope:* vol target (confirmatory); dir with the same rules is exploratory. EBM primary, h = 8, all four symbols (as H3, D-72 item 2), fixed effects for symbol. A row is t = (τ_{t−1}, τ_t), consecutive retrains of one symbol.
+
+**(1) Skill (frozen definitions, `statistics.skill`).**
+- Skill_t: R²_OOS on the test month [τ_t, τ_{t+1}) of the mean of M_t's 5 seed-only full-window fits, against the training climatology (mean of the 5 fits' `y_train_mean`).
+- Skill^avail_{t−1}: the same for M_{t−1} on the rows of its test month [τ_{t−1}, τ_t) whose label is observed by τ_t: ts + (h + 1) hours ≤ τ_t (the D-46 purge rule).
+- ΔSkill_t = Skill_t − Skill^avail_{t−1}.
+- Per-fit skill is reported, not used.
+
+**(2) The drift D_t.**
+- D_t = log G_real(τ_{t−1}, τ_t), the D-57 pair statistic at Δ = 1 from the 5 seed-only fits of each window, with no floor in the ratio.
+  - It is strictly causal: both windows, their fits and the pair X_ref end at τ_t, as §9.5 requires.
+  - A floor that does not change with t only shifts the level, and the symbol effects absorb that. H3's surrogate ratio r_t (D-72 item 2) differs from G_real only by log median surrogate G(t), which is built from the full sample, including rows after τ_t.
+  - log r_t is reported as a sensitivity.
+
+**(3) Controls (PLAN §9.5 regression).**
+- Skill^avail_{t−1}, as in item 1.
+- C_t and log σ_τt: exactly H3's covariates (`tier1.analysis.covariates`).
+- PSI_t:
+  - the added month [τ_{t−1}, τ_t) against M_{t−1}'s training window (the 12 months before τ_{t−1}), the data the model had learned on.
+    - For each continuous feature: 10 bins at the reference window's deciles.
+    - hour and dow: one bin per level.
+    - Empty-bin shares floored at 1e-4.
+    - PSI_j = Σ (q − p) · ln(q / p); PSI_t = the mean over the 16 features.
+    - Only rows with valid features; the target mask is not applied, since PSI is about inputs.
+- D^pred_t:
+  - D^pred_t = log d²_pred(τ_{t−1}, τ_t), with d²_pred = mean over the 5 × 5 cross pairs of seed-only fits of the mean over the pair X_ref of (η_{t−1} − η_t)², where η is the full additive predictor (the computation of `runner.compare.pair_task`). It has no floor, for the same reason as item 2.
+
+**(4) Tests.**
+1. *Descriptive CCF:* r(k) = corr(D̃_t, ΔS̃_{t+k}) for k = −3..3, pooled over symbols after demeaning both series within symbol, with stationary-bootstrap 95% CIs. Leads beyond a symbol's last window are dropped.
+2. *Placebo shift:*
+   - Statistic T = max over k ∈ {0, 1, 2} of −r(k). The sign follows the decay direction of "b < 0"; the frozen text writes "max of r(k)" without a sign.
+   - 999 draws. In each draw, every symbol's D series is shifted circularly by its own offset, drawn uniformly from the integers in [6, n_s − 6] months, where n_s is that symbol's row count.
+   - p_placebo = #{draws with T* ≥ T} / 999, as frozen.
+   - A block permutation of t (blocks of the H4 block length) is reported as the second placebo.
+3. *Primary regression,* lead k = 0:
+   - ΔSkill_t = a_s + b·D_t + c·Skill^avail_{t−1} + d·C_t + e·log σ_τt + f·PSI_t + g·D^pred_t + ε.
+   - OLS with a dummy per symbol.
+   - Bootstrap: the calendar stationary bootstrap of H3, with the same calendar blocks for all symbols. The block comes from `optimal_block_length` on the residuals, floored at max(3, 1) = 3. 9,999 draws.
+   - One-sided p_b = (1 + #{b* ≥ 0}) / 10,000.
+   - Newey–West, with lag = block, is reported as a sensitivity, as is the 2× block.
+4. *Placebo explanations* (reported, not gating): the regression of test 3 with D_t built from the real shuffled-target fits in place of the vol D_t. Its b must not be significantly negative.
+
+**(5) Decision and Holm (D-72 item 5).**
+- *H4's Holm p:* p_H4 = max(p_b, p_placebo). "Early warning" needs both, and the maximum of the two p's is a valid p for their intersection.
+- **early warning:** b < 0 and p_H4 ≤ α_H4.
+- **no useful early warning:** the (1 − 2α_H4) bootstrap CI of the partial correlation of D_t with ΔSkill_t given the controls lies inside (−0.2, 0.2).
+  - Partial r = t_b / √(t_b² + df) from the OLS of test 3; it is bootstrapped with the same draws.
+  - When α_H4 = 0.05, this is the frozen "90% CI upper bound on |partial r| below 0.2"; at a smaller Holm level it is stricter, as D-72 item 5 decides every branch at α_H.
+- **inconclusive** otherwise.
+- With H4, the final Holm decisions over H1-vol, H2, H3, H4 and H5 are made and logged with this result.
+
+**(6) Rows.** t needs Skill_t, Skill^avail_{t−1}, D_t, D^pred_t, PSI_t, C_t and σ_τt. The rows dropped are the first window of each symbol and those where C or σ is undefined (as H3). The last window of each symbol is kept, because its test month is inside the data (last_tau 2026-10-01).
+
+*Code:* `src/ebmregime/tier1/h4.py` (outside every fit-code hash). Prediction distances and skill are computed from cached fits; no new fit.
+
+*Hash:* sha256 `5859633fb8a0393f6b2bc759ac3af24268efb7e835781e9a3f03c0469ed70f66` of this entry's text from "**D-75" through the *Code* line (UTF-8, LF), computed 2026-12-13T08:19Z when logged, before any H4 quantity was computed.
+
+**D-76 (2026-12-13). H4 result (D-75) and the final Holm decisions of the confirmatory family: no useful early warning; H2 is the only rejection.** `python -m ebmregime.tier1.h4 report` → `results/tier1/h4.json` (from cached Tier 1 fits; no new fit). Inputs: skill for 610 windows (vol, dir), d²_pred for 602 consecutive pairs, PSI for 301.
+- *Rows:* 291 (BTC 82, ETH 82, XRP 77, SOL 50), the same rows as H3. Median test-month vol skill per symbol 0.32–0.38 (R²_OOS).
+- *Primary regression (vol, k = 0):*
+  - b (D_t) = 0.002, 95% CI [−0.083, 0.062], one-sided p_b = 0.50. Newey–West t = 0.07 (lag 3); 2× block: CI [−0.085, 0.058].
+  - Partial r = 0.004, (1 − 2α_H4) = 95% CI [−0.137, 0.118], inside (−0.2, 0.2).
+  - Controls: Skill^avail_{t−1} −0.75 (skill mean-reverts), C 0.02, log σ −0.07, PSI −0.05, D^pred ≈ 0.
+- *Placebo shift:* T = max over k ∈ {0, 1, 2} of −r(k) = 0.027; null median 0.056, 95th percentile 0.125; p_placebo = 0.78. Block-permutation placebo: p = 0.78.
+- *CCF r(k), k = −3..3:* −0.01, −0.05, 0.06, −0.00, −0.01, −0.03, 0.12; every 95% CI contains 0.
+- *Holm p:* p_H4 = max(0.50, 0.78) = 0.78.
+- *Final Holm (D-72 item 5), FWER 0.05:*
+
+  | Rank | Hypothesis | p | Level | Reject |
+  |---|---|---|---|---|
+  | 1 | H2 | 0.0001 | 0.010 | yes |
+  | 2 | H5 | 0.337 | 0.0125 | no (the step-down stops) |
+  | 3 | H1-vol | 0.537 | 0.0167 | no |
+  | 4 | H4 | 0.783 | 0.025 | no |
+  | 5 | H3 | 0.998 | 0.05 | no |
+
+- *Decisions at the final levels:*
+  - **H2: rejected; a single default fit is algorithmically reliable** (D-74).
+  - **H4: no useful early warning** (partial-r CI at 95% inside ±0.2).
+  - **H1-vol: inconclusive.** At 0.0167, neither p_upper(1.25) = 0.537 nor p_lower(1.25) = 0.471 qualifies (D-74 unchanged).
+  - **H5: inconclusive.** At 0.0125, XGB equivalence holds (p = 0.0001) and LR equivalence does not (p = 0.228) (D-74 unchanged).
+  - **H3: inconclusive.** At 0.05, p = 0.998, and the CI [−0.66, −0.12] excludes 0, so "not concentrated" does not hold either (D-74 unchanged).
+- *Reported, not gating:*
+  - D_t = H3's log r_t: b = −0.015, CI [−0.101, 0.047].
+  - Placebo explanations (shuffled-target D_t): b = 0.003, CI [−0.002, 0.008], p = 0.86. Not negative, as required.
+  - dir (exploratory): b ≈ 0, partial r −0.009, CI [−0.098, 0.076].
+- *Reading:* explanation drift between consecutive retrains carries no information about the next month's change in skill, beyond the controls and on its own (CCF). The effect is bounded: |partial r| < 0.14 at 95%.
