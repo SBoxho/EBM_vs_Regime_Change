@@ -729,3 +729,27 @@ Implemented by five sub-agents (models, runner, explain, stability metrics, surr
   | **Total** | | **≈ 14 h** |
 
   Arm B dominates (D-71). Tier 1 runs over two nights.
+
+**D-74 (2026-12-13). Tier 1 confirmatory results (D-72): H2 is rejected (a single default fit is reliable); H1-vol, H3 and H5 are inconclusive. Real vol drift at Δ = 12 is beyond the null in the BTC + ETH pool (p_upper(1) = 0.0083) but not shown above the 1.25 margin.** Chain `scripts/tier1_chain.sh` at commit `cebfd4d`, 2026-12-12 17:13 to 2026-12-13 06:25 (13 h 12 min, 16 workers). Fits, all with 0 errors: ETH perm vol 49,800 and dir 8,300; arm A 9,990 new (13,725 jobs); arm D 10,370 real and 3,320 surrogate; arm C 13,725 real and 16,600 surrogate. Pairs: EBM real 6,096, EBM ETH perm 78,680, XGB and linear 8,928 real and 45,440 surrogate rows each. Analysis `python -m ebmregime.tier1.analysis report` → `results/tier1/analysis.json` (35 s, 9,999 bootstrap draws). Levels are the interim Bonferroni 0.01 (D-72 item 5); H4 comes at M5.
+
+- *H1-vol (pooled BTC + ETH rank, Δ = 12, 142 pairs, 121 members):*
+  - M = 1.29, Ū = 0.655, rank 1 of 121.
+  - p_upper(1) = 0.0083 (drift beyond the stationary null); p_upper(1.25) = 0.537 (Holm p), p_lower(1.25) = 0.471; p_upper(0.8) = 0.0083.
+  - **Decision: inconclusive.** Neither "drift" (p_upper(1.25) ≤ α) nor "stable" (p_lower(1.25) ≤ α) holds.
+  - BTC alone: M = 1.295, rank 4, p_upper(1) = 0.033, p_upper(1.25) = 0.455 (reproduces D-66). ETH alone: M = 1.279, rank 2, p_upper(1) = 0.017, p_upper(1.25) = 0.512.
+  - Exploratory, against the BTC + ETH surrogate reference: XRP M = 1.17 (71 pairs), SOL M = 0.98 (44 pairs).
+- *H2 (seed share, 142 pairs):* median share = 0.0154, 95% CI [0.0127, 0.0184] (block 12); median-reference version 0.0161. BTC 0.0144, ETH 0.0165. p = 0.0001. **Decision: rejected; a single default fit is algorithmically reliable.** Seed noise is about 1.5% of the surrogate drift floor.
+- *H3 (regime concentration, Δ = 1, vol, 291 rows: BTC 82, ETH 82, XRP 77, SOL 50):*
+  - b = −0.38, 95% CI [−0.66, −0.12] (block 3); c (log σ) = 0.21. One-sided p for b > 0 = 0.998.
+  - **Decision: inconclusive.** Not concentrated would need the CI to contain 0. The CI is below 0: drift at Δ = 1 is lower, not higher, when the regime mix changes more.
+  - Dropped rows are only each symbol's leading windows with C or σ undefined (D-48): BTC and ETH 2019-12, XRP 2019-12 to 2020-05, SOL 2022-03 to 2022-08.
+  - Reported, not gating: 2× block (6): CI [−0.64, −0.14], p = 0.9996. BTC + ETH only: b = −0.44, CI [−0.76, −0.11]. Surrogate-slope check: b_real ranks 120 of 121 (surrogate median −0.01, 2.5–97.5% −0.28 to 0.33), so the negative slope is not a property of the stationary null.
+  - Disclosure: a BTC-only smoke run (b = −0.56) was seen after D-72 was logged and before this run.
+- *H5 (EBM-specificity, Δ = 12, 142 pairs, 20 surrogates per baseline):*
+  - XGB: median d = −0.073, 95% CI [−0.149, 0.015], p = 0.169; equivalence (CI inside ±log 1.25 = ±0.223) p = 0.0001: drift is a property of the data.
+  - LR: median d = −0.148, 95% CI [−0.320, 0.060], p = 0.277; equivalence p = 0.228: inconclusive.
+  - H5 p = min(1, 2 × 0.169) = 0.337. **Decision: inconclusive** (not model-specific; equivalence shown for XGB, not for LR).
+  - SNR under each model's own surrogate floor: EBM 2.55, XGB 2.56, LR 2.92.
+- *Family (without H4):* interim Bonferroni at 0.01 rejects H2 only. Holm over the four available p (H2 0.0001, H5 0.337, H1-vol 0.537, H3 0.998) gives the same. H2's rejection holds whatever H4 gives.
+- *Reading:* retraining noise is negligible. Vol explanations drift about 1.3× more than a stationary series over 12 months, in both BTC and ETH, but the data cannot tell whether this exceeds the 1.25 practical margin. Drift is not concentrated at regime changes; at Δ = 1 it runs the other way. The drift is about as large for XGB, so it is not specific to the EBM.
+- *Caveats:* D-58 bootstrap under-coverage applies to the H2, H3 and H5 intervals. The pooled H1 rank is mildly anti-conservative (D-72 item 1).
