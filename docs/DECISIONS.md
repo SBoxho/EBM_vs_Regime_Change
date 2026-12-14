@@ -843,3 +843,113 @@ Implemented by five sub-agents (models, runner, explain, stability metrics, surr
   - Placebo explanations (shuffled-target D_t): b = 0.003, CI [−0.002, 0.008], p = 0.86. Not negative, as required.
   - dir (exploratory): b ≈ 0, partial r −0.009, CI [−0.098, 0.076].
 - *Reading:* explanation drift between consecutive retrains carries no information about the next month's change in skill, beyond the controls and on its own (CCF). The effect is bounded: |partial r| < 0.14 at 95%.
+
+**D-77 (2026-12-13). Pre-specified (before any Tier 2 fit): how the Tier 2 arms (PLAN §11.2, E–J) are referenced under the surrogate floor (D-57, D-62), their statistics, and their BH family.** The user approved this entry, with the recommended option in item 1, before it was logged.
+
+*Why this is needed:* the frozen Tier 2 statistics are drift ratios with the half-sample floor, which D-57 replaced. Perm surrogates exist only for h = 8, 1h bars and 12-month windows (BTC and ETH, D-71). Arms E, G and I change exactly those settings, so they have no floor yet. Arms F, H and J do not need one, as items 2 and 3 explain.
+
+**(1) Arms that report drift against a null (E: h = 24; G: 15m bars; I: 6- and 24-month windows).**
+- *A descriptive 9-surrogate reference, vol only, as the D-67 block-length check.*
+  - Surrogates 0–8 of the D-60 perm generator, mean block 252 h (D-69).
+  - E uses the existing BTC and ETH perm panels. The generator already purges every target column at its own horizon, so the h = 24 labels are clean.
+  - G needs a 15m perm panel of BTC: the same generator on the 15m panel, mean block 252 h = 1,008 bars, labels purged at h = 32 bars. Seed `stable_seed(prereg seed, "BTCUSDT", "perm_surrogate_15m", i)`.
+  - I reuses the BTC perm panels with the arm's window length.
+  - Statistic: the D-62 pooled rank with pool real plus 9 (smallest p = 0.1), at every prereg lag. Δ = 12 is the headline for E and G; for I it is Δ = 12 and the first zero-overlap lag (6 for 6-month windows, 24 for 24-month ones).
+  - Reported: M, Ū and rank of 10, next to the matched 10-member value at h = 8, 1h, 12 months (D-68: BTC vol at Δ = 12 has M = 1.31; ETH is computed the same way from its surrogates 0–8).
+  - No p-value from these pools enters the BH family. With about 8 tests at q = 0.10, the smallest p must be at most about 0.0125, which a pool of 10 (or 21) cannot reach.
+  - Cost: E 7,470 fits ≈ 1.3 h; G 3,735 fits at 4× ≈ 2.6 h; I 6,930 fits ≈ 1.4 h. **Total ≈ 5.3 h.**
+
+**(2) Arms compared with the primary on the same windows (H: naive defaults; J: `outer_bags` = 1).**
+- No surrogate is needed. The question is how much more an explanation moves under the arm's protocol than under the primary, on the same data.
+- *Statistic:* for each Δ = 12 pair of the arm, Q(p) = G_arm(p) / G_primary(p), both computed on the primary's pair X_ref and cells, so the rows are identical. Reported: the median of log Q, with a calendar stationary-bootstrap 95% CI and two-sided p (block floored at max(3, Δ)). Also the ratio of the summed seed floors S, and the paired difference in test-month skill.
+- H (BTC, 3-month step, R_s = 5, dir and vol): Δ = 12 is 4 steps. The leakage effect is also reported as the median ratio of `best_iteration` (naive against primary). Pairs selected by the naive defaults do not affect the main effects (verified bit-identical, §6.3).
+- J (BTC, `outer_bags` = 1, R = 5 + 10, dir and vol): "what bagging buys" is the seed-floor ratio and log Q.
+- Expanding windows (J, BTC): an illustration only (§7). G between consecutive windows over time is plotted, with no test.
+
+**(3) Arm F (interactions = 5; BTC, ETH; dir and vol; R = 5 + 5).**
+- Pair-selection stability as frozen in §6.3: Jaccard of the selected sets against its random-selection null (K²/P ≈ 0.21 pairs, J ≈ 0.02), selection frequency π, stable pairs π > 0.6, Jaccard of stable sets and the Pearson correlation of π between windows.
+- The null is random selection, not a stationary surrogate, so no floor is needed.
+- Test: the median between-window Jaccard of the selected sets at Δ = 12, against the random-selection null by a one-sided calendar-bootstrap p.
+
+**(4) BH family (q = 0.10).** One p per arm and target:
+- H log Q (dir, vol);
+- J log Q (dir, vol);
+- F Jaccard against random selection (BTC and ETH pooled; dir, vol).
+- Six p's. E, G and I are descriptive (item 1). Everything else Tier 2 reports (per feature, per symbol) is descriptive.
+
+**(5) Unchanged:** the frozen arm definitions and replicate counts (§7, §11.2), shuffled target in every Tier 2 arm, and the §11.3 reduction order if Tier 2 overruns 2× its estimate.
+
+*Code:* `src/ebmregime/tier2/` (outside every fit-code hash; protocol changes via job functions, as `surfloor_block`).
+
+*Hash:* sha256 `f1e9c0ea6151121607d4710879abc2438bae5ba8a27756380648dff5eef00824` of this entry's text from "**D-77" through the *Code* line (UTF-8, LF), computed 2026-12-13T08:29Z when logged, before any Tier 2 fit.
+
+**D-78 (2026-12-13). Note (engineering; no decision rule changes): the Tier 2 build under D-77, and its re-timed cost.**
+- *Code and cache:* `src/ebmregime/tier2/` (`panel15m.py`, `fit.py`, `pairs.py`, `analysis.py`, `run.py`), outside `FIT_CODE_FILES`; launch chain `scripts/tier2_chain.sh`.
+  - Arm E (h = 24) runs through the unchanged runner (frozen cache) and the unchanged perm path. The perm generator already purges every target column at its own horizon.
+  - The other arms run through `tier2.fit.run_tier2_job`, with `Job.arm` naming the arm, their own cache root `data/cache/fits_tier2` and their own code hash (`fit_code_hash` + `tier2/fit.py` + `tier2/panel15m.py`). Both pinned hashes are unchanged.
+- *Arm definitions, as frozen in §7, §10 and §11.2:*
+  - F: `interactions = 5`, BTC and ETH, dir and vol, R = 5 + 5 (the first 5 half-samples), same bags. The export stores the main effects and the selected pairs.
+  - G: BTC 15m bars, dir and vol, R = 5 + 10.
+    - The panel is built as four hourly panels at offsets 0, 15, 30 and 45 minutes, each run through the unchanged feature and target builders, then interleaved. Features keep their clock-time definitions; the label covers the next 8 hours (32 bars) and is known at ts + 9 h, so the time-based purge, bags and test months apply unchanged. Offset 0 reproduces the 1h panel exactly (pinned by a test).
+    - An offset bar is volume-suspect or price-conflicted if either archive hour it overlaps is.
+    - Surrogates: mean block 1,008 rows (252 h); labels purged 36 rows (9 h) before every block end.
+  - H: BTC, interpret 0.7.8 pure defaults (random validation split, default pairs: 48 for the classifier, 80 for the regressor), interpret's own default outer bags (random, not time-ordered). Rows are the window's train rows (labels observed by τ). Every 3rd retrain of the primary schedule (28 windows), R_s = 5, dir and vol.
+  - I: BTC, dir and vol, R = 5 + 10.
+    - 6-month windows on the primary schedule (83).
+    - 24-month windows from 2020-12-01 (71), the first τ with 24 months of valid features.
+  - J: BTC, dir and vol. `outer_bags` = 1 with R = 5 + 10. Expanding windows (all rows from the panel start up to τ) with R_s = 5.
+  - *Shuffled target:* only arm E carries it (§10: "3 targets"); the frozen lines of the other arms name dir and vol. The "shuffled target in every Tier 2 arm" of D-77 item 5 is corrected to this.
+- *Pairs:*
+  - E, G and I: the D-57 pair statistic on each arm's own panel and windows. The X_ref seed carries the arm and horizon.
+  - H and J: the primary's Tier 1 pair X_ref at the same (τ_a, τ_b). A smoke pair reproduces the Tier 1 primary G exactly (0.0305).
+  - F: the selected sets of all 10 fits per window.
+- *Timing* (one seed fit per arm and target, one thread): F 6.9 s dir, 14.2 s vol; G 3.4 / 6.5 s; I (6 months) 1.6 / 4.2 s; J `outer_bags` = 1 0.2 / 0.3 s; expanding (shortest history) 2.4 / 5.7 s. **H: 675 s dir, 1,699 s vol** (mean best_iteration about 56,000 and 76,000: leaky random validation lets early stopping run long, which is the effect the arm measures).
+- *Cost (wall-hours at about 14 effective cores):*
+
+  | Stage | Fits | Wall-h |
+  |---|---|---|
+  | E real (all symbols, h = 24) | 13,725 | ≈ 1.1 |
+  | F interactions | 3,320 | ≈ 0.6 |
+  | G 15m | 2,490 | ≈ 0.2 |
+  | H naive | 280 | **≈ 6.6** |
+  | I windows | 4,620 | ≈ 0.5 |
+  | J (`outer_bags` = 1, expanding) | 3,320 | ≈ 0.3 |
+  | Real arms total | 27,755 | **≈ 9.3** |
+  | Surrogates (D-77: E, G, I; vol 0–8) | 18,135 | ≈ 2.6 |
+  | Pairs | — | ≈ 0.3 |
+  | **Total** | 45,890 | **≈ 12.2** |
+
+  - *Against the §9.7 fallback 5:* the frozen Tier 2 estimate is 4.7 h, about 5.6 h rescaled for real data (D-54). Twice that is 11.3 h. The real Tier 2 arms (≈ 9.3 h) stay below it, so no §11.3 reduction is triggered. The D-77 surrogates come from the change of null, accounted as in D-73.
+  - The chain runs H last, so every other arm finishes in about 5.5 h.
+
+**D-79 (2026-12-14). Tier 2 results under D-77 (exploratory; no confirmatory decision changes).**
+- *Run:* `scripts/tier2_chain.sh` from 2026-12-13 10:11 to 2026-12-14 01:15. 45,890 fits, 0 errors. The naive arm H took 9.0 h, against 6.6 h estimated in D-78. Code is the uncommitted Tier 2 build on top of 45ac41d; cache keys carry the code hash. Statistics: `python -m ebmregime.tier2.run analysis` → `results/tier2/analysis.json` (9,999 bootstrap reps).
+- *Item 1 (descriptive, vol).* Pooled M of real data against 9 perm surrogates, with rank in the pool of 10. At Δ = 12, rank 1 means p_upper = 0.1, which is the floor of a 10-member pool.
+
+  | Arm | Δ = 1 | Δ = 6 | Δ = 12 | Δ = 24 |
+  |---|---|---|---|---|
+  | Matched h = 8, 1h, 12-month windows (Tier 1), BTC | 0.85 (10) | 0.98 (5) | **1.31 (1)** | 1.57 (1) |
+  | Same, ETH | 0.83 (9) | 1.03 (4) | **1.23 (1)** | 1.46 (1) |
+  | E, h = 24, BTC | 0.95 (9) | 0.98 (4) | **1.30 (1)** | 1.41 (1) |
+  | E, h = 24, ETH | 0.85 (8) | 1.09 (4) | **1.05 (3)** | 1.13 (3) |
+  | G, 15m bars, BTC | 0.78 (10) | 0.97 (6) | **1.35 (1)** | 1.55 (1) |
+  | I, 6-month windows, BTC | 0.91 (9) | 0.99 (6) | **1.30 (1)** | 1.41 (1) |
+  | I, 24-month windows, BTC | 0.95 (9) | 1.29 (1) | **1.92 (1)** | **2.41 (1)** (first zero-overlap lag) |
+
+  The surrogate calibration medians are 0.92–1.05 in every cell. The BTC excess at Δ ≥ 12 holds across horizon, bar size and window length. It is largest with 24-month windows, where the seed and sampling noise relative to drift is smallest. For ETH at h = 24 it shrinks into the surrogate range.
+- *Item 2 (H, J).* Q = G_arm / G_primary on the primary's pair X_ref at Δ = 12, median with 95% CI:
+  - **H naive, dir:** Q = 50.7 [37.4, 92.8], p = 0.0002. Seed-floor ratio 8.9. Skill −0.365 against the primary's 0.004 (difference −0.369). best_iteration ratio 16.7.
+  - **H naive, vol:** Q = 1.91 [1.78, 2.47], p = 0.0002. Seed-floor ratio 0.77. Skill 0.139 against 0.359 (−0.271). best_iteration ratio 7.9.
+  - **J outer_bags = 1, dir:** Q = 1.27 [1.23, 1.36], p = 0.0002. Seed-floor ratio 11.5. Skill unchanged (−0.0004).
+  - **J outer_bags = 1, vol:** Q = 1.12 [1.09, 1.15], p = 0.0002. Seed-floor ratio 13.4. Skill unchanged (−0.0003).
+  - Expanding windows: lag-1 G series stored (illustration only).
+- *Item 3 (F, interactions = 5).* Median between-window Jaccard at Δ = 12 against the random null 0.0235:
+  - dir: 0.119 [0.103, 0.144], p = 0.0001. Within-window 0.336; π correlation 0.34; median 2 stable pairs (π > 0.6); Jaccard of the stable sets 0.
+  - vol: 0.216 [0.153, 0.266], p = 0.0001. Within-window 0.437; π correlation 0.56; median 3 stable pairs; Jaccard of the stable sets 0.25.
+- *Item 4: BH at q = 0.10.* All six rejected (H dir/vol, J dir/vol, F dir/vol; the largest p is 0.0002 ≤ 0.017).
+- *Reading:*
+  1. Naive defaults give drift that is mostly artefact, about 51× the primary for dir and 1.9× for vol, along with clearly worse skill. The leaky random validation runs early stopping 8–17× longer.
+  2. A single bag inflates seed noise 11–13× and between-window G by 12–27% at no skill gain. The primary's 14 time-ordered bags are justified.
+  3. Selected interaction pairs recur across windows well above chance but well below within-window agreement. Only 2–3 pairs per window are stable.
+  4. The Tier 1 BTC vol drift signal is not an artefact of horizon, bar size or window length.
+- *Caveat:* arm H's fits contain 48 (dir) or 80 (vol) pair terms, and arm F's contain 5. G compares main-effect shapes only, as frozen, so part of an arm's structure sits in terms the comparison does not see.
