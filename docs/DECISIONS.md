@@ -953,3 +953,14 @@ Implemented by five sub-agents (models, runner, explain, stability metrics, surr
   3. Selected interaction pairs recur across windows well above chance but well below within-window agreement. Only 2–3 pairs per window are stable.
   4. The Tier 1 BTC vol drift signal is not an artefact of horizon, bar size or window length.
 - *Caveat:* arm H's fits contain 48 (dir) or 80 (vol) pair terms, and arm F's contain 5. G compares main-effect shapes only, as frozen, so part of an arm's structure sits in terms the comparison does not see.
+
+**D-80 (2026-12-15). DEVIATION from D-27 and PLAN §2: H1-vol, H2, H3, H4 and H5 stay confirmatory under the amended pre-registration, with every deviation disclosed in `docs/DEVIATIONS.md`.**
+- *Decision (user, 2026-12-15, answering the question D-55, D-57, D-62 and the D-63/D-64 status line deferred):* "Yes, keep confirmatory".
+- *What it overrides:* D-27 and PLAN §2 say a hypothesis touched by a deviation "becomes exploratory". Applied literally to D-55 to D-75, no hypothesis would stay confirmatory. Instead, the five hypotheses are reported as confirmatory under the amended pre-registration. The paper labels them that way and points to `docs/DEVIATIONS.md` for every change to the frozen design.
+- *Timing, stated plainly:*
+  - This decision is made after every confirmatory result is known (D-74, D-76).
+  - The amended rules themselves were fixed earlier, each logged with sha256 and UTC time before its own computation: D-62 before any real dir or vol drift result; D-72 before the Tier 1 chain; D-75 before any H4 quantity.
+- *Unchanged:* H1-dir stays exploratory (D-70), and Tier 2 stays exploratory (D-77).
+- *Disclosed with this entry (lead):*
+  - **Cost overruns.** The D-78 cost estimate for the real Tier 2 arms (≈ 9.3 h) was wrong: they took 12.05 h by `results/tier2/chain.log`, above the 11.3 h bound of PLAN §9.7 fallback 5. Tier 1 took 13 h 12 min against ≈ 3.6 h (D-71). In both cases the §11.3 reductions were not applied, because the overrun was known only after the run; applying them now would only discard finished results. Both are listed in `docs/DEVIATIONS.md`.
+  - **The D-78 target-scope note** (shuffled target only in arm E) rests on a reading of §10 and §11.2 that the frozen text does not settle for arms G, I and J, so it is also listed there.
