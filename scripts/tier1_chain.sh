@@ -12,7 +12,7 @@
 #   (python -m ebmregime.tier1.analysis report).
 set -u
 cd "$(dirname "$0")/.."
-PY=.venv/Scripts/python.exe
+PY=${PY:-.venv/Scripts/python.exe}   # override for Linux/macOS: PY=.venv/bin/python
 D=results/tier1
 mkdir -p "$D"
 L=$D/chain.log

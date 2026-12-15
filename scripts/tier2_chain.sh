@@ -9,7 +9,7 @@
 # * Fits and pairs only. The D-77 statistics are a separate step: python -m ebmregime.tier2.run analysis
 set -u
 cd "$(dirname "$0")/.."
-PY=.venv/Scripts/python.exe
+PY=${PY:-.venv/Scripts/python.exe}   # override for Linux/macOS: PY=.venv/bin/python
 D=results/tier2
 mkdir -p "$D"
 L=$D/chain.log
